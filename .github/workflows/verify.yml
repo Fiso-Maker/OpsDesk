@@ -1,0 +1,31 @@
+name: Verify OpsDesk
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_DB: opsdesk_test
+          POSTGRES_USER: opsdesk
+          POSTGRES_PASSWORD: local_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U opsdesk -d opsdesk_test"
+          --health-interval=5s --health-timeout=3s --health-retries=10
+    env:
+      DATABASE_URL: postgresql://opsdesk:local_ci_only@127.0.0.1:5432/opsdesk_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm test

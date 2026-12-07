@@ -1,0 +1,84 @@
+{
+  "apiRevision": "f0fb303",
+  "startTime": "2026-12-07T13:11:08.059Z",
+  "runtime": {
+    "node": "v22.16.0",
+    "jest": "30.5.2",
+    "postgres": "17.12",
+    "platform": "win32"
+  },
+  "passed": 16,
+  "failed": 1,
+  "total": 17,
+  "tests": [
+    {
+      "name": "anonymous reads and invalid credentials are rejected",
+      "status": "passed"
+    },
+    {
+      "name": "a signed-in demo user has the expected identity and logout ends the session",
+      "status": "passed"
+    },
+    {
+      "name": "an expired server-side session cannot read a protected resource",
+      "status": "passed"
+    },
+    {
+      "name": "creation stores the authenticated requester and creation event",
+      "status": "passed"
+    },
+    {
+      "name": "request list and detail enforce owner scope for requesters",
+      "status": "passed"
+    },
+    {
+      "name": "requester and auditor cannot decide; auditor cannot create; requester cannot read audit",
+      "status": "passed"
+    },
+    {
+      "name": "approver cannot decide their own request (APPROVED)",
+      "status": "passed"
+    },
+    {
+      "name": "approver cannot decide their own request (REJECTED)",
+      "status": "passed"
+    },
+    {
+      "name": "rejection persists a reason and a terminal decision cannot change",
+      "status": "passed"
+    },
+    {
+      "name": "overlapping APPROVED and APPROVED produce one decision and one audit entry",
+      "status": "passed"
+    },
+    {
+      "name": "overlapping APPROVED and REJECTED produce one decision and one audit entry",
+      "status": "passed"
+    },
+    {
+      "name": "a decision audit entry must not predate the recorded decision",
+      "status": "failed",
+      "failure": "Error: 감사 시각 2026-12-07 22:11:09.99616+09이 결정 시각 2026-12-07 22:11:10.052739+09보다 앞섭니다."
+    },
+    {
+      "name": "a failed audit insert rolls back the decision; retry commits both changes",
+      "status": "passed"
+    },
+    {
+      "name": "/api/requests cursor retains order after an intervening insert",
+      "status": "passed"
+    },
+    {
+      "name": "/api/audit cursor retains order after an intervening insert",
+      "status": "passed"
+    },
+    {
+      "name": "invalid page sizes and out-of-range IDs receive a client error",
+      "status": "passed"
+    },
+    {
+      "name": "request text that PostgreSQL cannot store receives a validation error",
+      "status": "passed"
+    }
+  ]
+}

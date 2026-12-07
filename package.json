@@ -13,7 +13,8 @@
     "start": "node dist/api/main.js",
     "test": "jest --runInBand",
     "demo": "npm run build && node scripts/local.mjs demo",
-    "test:local": "npm run build:api && node scripts/local.mjs test"
+    "test:local": "npm run build:api && node scripts/local.mjs test",
+    "demo:stop": "node scripts/local.mjs stop"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",
@@ -21,22 +22,22 @@
     "@nestjs/platform-express": "^11.1.0",
     "express": "^5.1.0",
     "pg": "^8.16.0",
-    "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "@types/express": "^5.0.0",
     "@types/node": "^22.15.0",
     "@types/pg": "^8.15.0",
-    "@types/express": "^5.0.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "typescript": "~5.9.2",
+    "embedded-postgres": "17.12.0-beta.19",
     "jest": "^30.0.0",
     "supertest": "^7.1.0",
-    "vite": "^7.1.0",
-    "embedded-postgres": "17.12.0-beta.19"
+    "typescript": "~5.9.2",
+    "vite": "^7.1.0"
   },
   "jest": {
     "testEnvironment": "node",
