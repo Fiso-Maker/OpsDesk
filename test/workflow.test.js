@@ -143,9 +143,8 @@ test('rejection persists a reason and a terminal decision cannot change', async 
   ]);
 });
 
-// Hold this particular row until two independent HTTP handlers are blocked on a DB lock.
-// Promise.all alone could let the second handler start after the first one finishes.
-async function waitForBothWriters(lockHolderPid) {
+// Count the actual DB waiters rather than relying on HTTP requests starting at the same time.
+async function waitForWriters(lockHolderPid, expectedCount) {
   const deadline = Date.now() + 8_000;
   while (Date.now() < deadline) {
     // PostgreSQL may queue the second writer behind the first, not the test connection.
@@ -158,10 +157,10 @@ async function waitForBothWriters(lockHolderPid) {
         WHERE a.datname = current_database()
       )
       SELECT count(*)::int AS n FROM waiters WHERE pid <> $1`, [lockHolderPid]);
-    if (rows[0].n >= 2) return;
+    if (rows[0].n >= expectedCount) return;
     await delay(25);
   }
-  throw new Error('두 결정 요청이 동시에 DB 잠금을 기다리는 상태를 확인할 수 없습니다.');
+  throw new Error(`결정 요청 ${expectedCount}건이 DB 잠금을 기다리는 상태를 확인할 수 없습니다.`);
 }
 
 test.each(['APPROVED', 'REJECTED'])('overlapping APPROVED and %s produce one decision and one audit entry', async secondAction => {
@@ -177,7 +176,7 @@ test.each(['APPROVED', 'REJECTED'])('overlapping APPROVED and %s produce one dec
     waiting = Promise.allSettled(accounts.map((account, i) =>
       decide(account, item.id, actions[i], `검토 ${i + 1}`).then(result => result),
     ));
-    await waitForBothWriters(lock.rows[0].pid);
+    await waitForWriters(lock.rows[0].pid, 2);
   } finally {
     try { await locker.query('ROLLBACK'); } finally { locker.release(); }
     if (waiting) responses = await waiting;
@@ -199,13 +198,43 @@ test.each(['APPROVED', 'REJECTED'])('overlapping APPROVED and %s produce one dec
 
 test('a decision audit entry must not predate the recorded decision', async () => {
   const item = await newRequest(requester);
-  await decide(approver, item.id, 'APPROVED').expect(200);
+  const locker = await db.connect();
+  let pending;
+  let committed = false;
+  try {
+    await locker.query('BEGIN');
+    // Commit a new row version with unchanged business data. PostgreSQL then rechecks
+    // the blocked UPDATE against that version after release, even on a coarse clock.
+    const lock = await locker.query(
+      'UPDATE requests SET title = title WHERE id = $1 RETURNING pg_backend_pid() AS pid', [item.id],
+    );
+    pending = Promise.allSettled([decide(approver, item.id, 'APPROVED').expect(200)]);
+    await waitForWriters(lock.rows[0].pid, 1);
+    await delay(30);
+    await locker.query('COMMIT');
+    committed = true;
+  } finally {
+    try {
+      if (!committed) await locker.query('ROLLBACK');
+    } finally {
+      locker.release();
+    }
+    if (pending) {
+      const [decision] = await pending;
+      if (decision.status === 'rejected') throw decision.reason;
+    }
+  }
   // Compare in SQL so millisecond rounding in the JS Date parser cannot hide a reversed timestamp.
   const auditTime = await db.query(`
-    SELECT a.created_at >= r.decided_at AS "loggedAfterDecision"
+    SELECT a.created_at::text AS "auditAt", r.decided_at::text AS "decisionAt",
+           a.created_at >= r.decided_at AS "loggedAfterDecision"
       FROM audit_logs a JOIN requests r ON r.id = a.request_id
      WHERE r.id = $1 AND a.action = r.status`, [item.id]);
-  expect(auditTime.rows).toEqual([{ loggedAfterDecision: true }]);
+  expect(auditTime.rows).toHaveLength(1);
+  const { auditAt, decisionAt, loggedAfterDecision } = auditTime.rows[0];
+  if (!loggedAfterDecision) {
+    throw new Error(`감사 시각 ${auditAt}이 결정 시각 ${decisionAt}보다 앞섭니다.`);
+  }
 });
 
 test('a failed audit insert rolls back the decision; retry commits both changes', async () => {
