@@ -73,7 +73,10 @@ export class RequestsController {
         if (current.requester_id === user.id) throw new ForbiddenException('본인 요청은 처리할 수 없습니다.');
         throw new ConflictException('이미 처리된 요청입니다.');
       }
-      await client.query(recordEvent, [id, user.id, decision]);
+      // Read the stored decision time in PostgreSQL to retain its full precision.
+      await client.query(`
+        INSERT INTO audit_logs(request_id,actor_id,action,created_at)
+        SELECT id,decider_id,status,decided_at FROM requests WHERE id=$1`, [id]);
       return (await client.query(requestView + ' WHERE r.id=$1', [id])).rows[0];
     });
   }
