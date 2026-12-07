@@ -69,4 +69,4 @@ npm run test:local -- -t "a decision audit entry must not predate"
 
 로컬 Chrome의 별도 프로필에서 요청자 → 승인자 A → 감사자 순으로 로그인했습니다. 요청자 화면에서 합성 요청 `REQ-4`를 등록했고, 승인자가 사유와 함께 처리한 뒤 감사자 화면에서 같은 번호의 등록·승인 이벤트를 확인했습니다. 이는 실제 브라우저로 수행한 별도 시연으로, Jest 17개 집계에는 포함하지 않습니다. [시연 화면](images/requests.png)
 
-이 PC에서 Docker CLI를 사용할 수 없어 실제 DB 바이너리를 띄우는 Node.js 경로로 검증했습니다. Compose와 GitHub Actions 설정은 포함했으며 해당 환경에서의 실행 결과는 아직 없습니다.
+위 수정 전후 기록은 Windows에서 PostgreSQL 바이너리를 직접 띄워 수집했습니다. 공개 이후 Ubuntu에서 실행한 통합 테스트와 Compose 기동 검사는 [GitHub Actions](https://github.com/Fiso-Maker/OpsDesk/actions/workflows/verify.yml)에서 커밋별로 확인할 수 있습니다.

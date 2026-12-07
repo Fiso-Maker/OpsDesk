@@ -102,7 +102,7 @@ npm run test:local
 | 경합·롤백·인가를 검증하는 HTTP 통합 테스트 | [workflow.test.js](test/workflow.test.js) |
 | localhost 실행기 · CI에서 PostgreSQL 서비스와 검증 | [local.mjs](scripts/local.mjs) · [verify.yml](.github/workflows/verify.yml) |
 
-GitHub Actions는 PostgreSQL 17 서비스를 시작해 빌드한 후 `npm test`를 실행하도록 구성했습니다. 이번 실행 결과는 로컬 환경에서 얻었습니다. Docker Compose 기동과 GitHub 호스팅 러너 실행은 이번 환경에서 검증하지 않았습니다.
+GitHub Actions는 Ubuntu에서 앱을 빌드하고 PostgreSQL 17을 상대로 같은 통합 테스트를 실행합니다. 이어서 Docker Compose로 데모를 기동하고 브라우저 진입 페이지와 DB 상태 API를 확인합니다. 커밋별 성공 여부와 로그는 [공개 CI 실행 기록](https://github.com/Fiso-Maker/OpsDesk/actions/workflows/verify.yml)에서 볼 수 있습니다.
 
 ## 프로젝트 배경
 

@@ -29,3 +29,11 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm test
+      - name: Start the documented Compose demo
+        run: |
+          docker compose up --build --detach --wait --wait-timeout 90
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/api/health | jq -e '.status == "ok"'
+          curl --fail --silent --show-error http://127.0.0.1:3000/ | grep -F '<title>OpsDesk'
+      - name: Show Compose logs on failure
+        if: failure()
+        run: docker compose logs --tail=80
