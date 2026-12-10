@@ -113,7 +113,3 @@ npm run test:local
 | localhost 실행기 · CI에서 PostgreSQL 서비스와 검증 | [local.mjs](scripts/local.mjs) · [verify.yml](.github/workflows/verify.yml) |
 
 GitHub Actions는 Ubuntu에서 앱을 빌드하고 PostgreSQL 17을 상대로 같은 통합 테스트를 실행합니다. 이어서 Docker Compose로 데모를 기동하고 브라우저 진입 페이지와 DB 상태 API를 확인합니다. 커밋별 성공 여부와 로그는 [공개 CI 실행 기록](https://github.com/Fiso-Maker/OpsDesk/actions/workflows/verify.yml)에서 볼 수 있습니다.
-
-## 프로젝트 배경
-
-나인아크에서 3년 2개월간 에버소울 서버와 운영툴을 개발한 경험을 바탕으로, 내부 도구의 권한 검사와 작업 이력 추적을 독립적인 승인 업무에 적용한 개인 프로젝트입니다. 과거 현업에서는 AI 코딩 도구를 사용하지 않았습니다. 이 저장소의 AI 구현·검증 사례는 OpsDesk 작업 중에 수집한 기록이며, 회사 코드·업무 데이터나 채용 대상 회사의 내부 시스템을 사용하지 않았습니다.
