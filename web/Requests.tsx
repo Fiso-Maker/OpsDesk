@@ -95,7 +95,7 @@ export default function Requests({ user }: { user: User }) {
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState("");
   const panelRef = useRef<HTMLElement>(null);
-  const { result, error } = usePage<WorkRequest>("/requests", history[history.length - 1], revision, filter);
+  const { result, error } = usePage<WorkRequest>("/requests", history[history.length - 1], revision, { status: filter });
   function focusPanel() {
     requestAnimationFrame(() => panelRef.current?.focus());
   }

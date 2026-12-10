@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
 const mode = process.argv[2];
-if (!['test', 'demo', 'stop'].includes(mode)) throw new Error('Expected test, demo or stop.');
-const testing = mode === 'test';
+if (!['test', 'benchmark', 'demo', 'stop'].includes(mode)) throw new Error('Expected test, benchmark, demo or stop.');
+const temporary = mode === 'test' || mode === 'benchmark';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const state = path.join(root, '.local');
 await mkdir(state, { recursive: true });
@@ -23,12 +23,12 @@ if (mode === 'stop') {
   }
   process.exit(0);
 }
-const dataDir = testing ? await mkdtemp(path.join(state, 'test-')) : path.join(state, 'demo');
+const dataDir = temporary ? await mkdtemp(path.join(state, mode + '-')) : path.join(state, 'demo');
 const probe = createServer();
 await new Promise((resolve, reject) => probe.once('error', reject).listen(0, '127.0.0.1', resolve));
 const dbPort = probe.address().port;
 await new Promise(resolve => probe.close(resolve));
-const dbName = testing ? 'opsdesk_test' : 'opsdesk_demo';
+const dbName = { test: 'opsdesk_test', benchmark: 'opsdesk_bench_before', demo: 'opsdesk_demo' }[mode];
 const pgPlatform = process.platform === 'win32' ? 'windows' : process.platform;
 const { pg_ctl: pgCtl, initdb } = await import(`@embedded-postgres/${pgPlatform}-${process.arch}`);
 function native(command, args) {
@@ -68,11 +68,13 @@ try {
     const { rows } = await admin.query('SHOW server_version');
     console.log('PostgreSQL ' + rows[0].server_version + ' | ' + dbName);
   } finally { await admin.end(); }
-  const args = testing
-    ? ['node_modules/jest/bin/jest.js', '--runInBand', ...process.argv.slice(3)]
-    : ['dist/api/main.js'];
+  const args = {
+    test: ['node_modules/jest/bin/jest.js', '--runInBand', ...process.argv.slice(3)],
+    benchmark: ['scripts/benchmark-audit.mjs'],
+    demo: ['dist/api/main.js'],
+  }[mode];
   if (interrupted) throw new Error('Startup interrupted.');
-  if (!testing) {
+  if (mode === 'demo') {
     await rm(stopFile, { force: true });
     stopTimer = setInterval(() => { if (existsSync(stopFile)) interrupt(); }, 500);
     console.log('OpsDesk URL: http://127.0.0.1:' + (process.env.PORT || 3000));
@@ -85,12 +87,12 @@ try {
   });
   process.exitCode = await new Promise((resolve, reject) => {
     child.once('error', reject);
-    child.once('exit', code => resolve(interrupted && !testing ? 0 : code ?? 1));
+    child.once('exit', code => resolve(interrupted && !temporary ? 0 : code ?? 1));
   });
 } finally {
   clearInterval(stopTimer);
   if (started) await control('stop', '-w', '-t', '20', '-m', 'fast');
-  if (testing && path.dirname(dataDir) === state && !existsSync(path.join(dataDir, 'postmaster.pid'))) {
+  if (temporary && path.dirname(dataDir) === state && !existsSync(path.join(dataDir, 'postmaster.pid'))) {
     await rm(dataDir, { recursive: true, force: true });
   }
   process.off('SIGINT', interrupt);

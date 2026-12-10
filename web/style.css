@@ -109,6 +109,14 @@ dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; }
 .feedback { background: #eaf4e3; color: #2f583b; border-radius: 6px; margin: .5rem 0; padding: .8rem .9rem; font-size: .85rem; line-height: 1.6; }
 .feedback.error { background: #fae9e4; color: #852d24; } .empty { text-align: center; padding: 2.3rem 1rem; }
 .audit-table td { white-space: nowrap; }
+.audit-search { display: grid; gap: .75rem; padding: 0 1.25rem 1rem; }
+.audit-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: .85rem; }
+.audit-field { display: grid; gap: .35rem; font-size: .8rem; font-weight: 640; }
+.audit-fields input, .audit-fields select {
+  width: 100%; min-width: 0; height: 2.5rem; padding: .45rem .6rem; font: inherit; font-weight: 400;
+  color: var(--ink); background: white; border: 1px solid #aebdb3; border-radius: 6px;
+}
+.audit-search .actions button { font-size: .85rem; }
 @media (max-width: 1060px) {
   .workspace { grid-template-columns: 165px minmax(0, 1fr); }
   .side { padding-left: .7rem; padding-right: .7rem; }

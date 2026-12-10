@@ -1,7 +1,8 @@
 import React, { FormEvent, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { api, ApiError, AuditEvent, errorText, roleName, timeText, User } from "./api";
-import { Brand, Feedback, Pagination, usePage } from "./common";
+import { api, ApiError, errorText, roleName, User } from "./api";
+import { Brand, Feedback } from "./common";
+import Audit from "./Audit";
 import Requests from "./Requests";
 import "./style.css";
 
@@ -43,30 +44,6 @@ function Login({ signedIn, notice }: { signedIn: (user: User) => void; notice: s
       </form>
     </div>
   </main>;
-}
-
-const actionName: Record<AuditEvent["action"], string> = { CREATED: "요청 등록", APPROVED: "승인", REJECTED: "반려" };
-function Audit() {
-  const [history, setHistory] = useState<(string | null)[]>([null]);
-  const [revision, setRevision] = useState(0);
-  const { result, error } = usePage<AuditEvent>("/audit", history[history.length - 1], revision);
-  return <>
-    <header className="page-head"><div><h1>감사 로그</h1><p>요청 등록과 처리 이력을 최신순으로 확인하세요.</p></div></header>
-    <section className="card list-card"><div className="card-head"><h2>활동 기록</h2>
-      <button className="text-button" onClick={() => setRevision(v => v + 1)}>↻ 새로고침</button></div>
-      <div className="table-scroll"><table className="audit-table"><thead>
-        <tr><th>일시</th><th>요청 번호</th><th>작업</th><th>담당자</th></tr></thead><tbody>
-        {result?.items.map(row => <tr key={row.id}><td>{timeText(row.createdAt)}</td>
-          <td className="mono">REQ-{row.requestId}</td><td>{actionName[row.action]}</td><td>{row.actorName}</td></tr>)}
-      </tbody></table></div>
-      {error && <Feedback error>{error}</Feedback>}
-      {!error && !result && <p className="empty" role="status">기록을 불러오는 중…</p>}
-      {result?.items.length === 0 && <p className="empty">아직 기록된 작업이 없습니다.</p>}
-      <Pagination index={history.length - 1} hasNext={!!result?.nextCursor}
-        previous={() => setHistory(history.slice(0, -1))}
-        next={() => { if (result?.nextCursor) setHistory([...history, result.nextCursor]); }} />
-    </section>
-  </>;
 }
 
 function App() {

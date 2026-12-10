@@ -4,7 +4,11 @@
 
 ![승인자 계정으로 운영 요청을 처리한 실제 화면](docs/images/requests.png)
 
-**검증 결과** · Windows에서 실제 PostgreSQL 17.12와 NestJS HTTP API를 대상으로 Jest 통합 테스트 17개를 실행했습니다. 초안은 16개 통과·1개 실패였고, 감사 로그의 시각을 수정한 뒤 17개가 통과했습니다. 실패 시각, 해당 커밋, 테스트별 결과와 재현 방법은 [AI 코드 검증 기록](docs/ai-verification.md)에 있습니다.
+**최초 승인 워크플로 검증** · Windows에서 PostgreSQL 17.12와 NestJS HTTP API를 대상으로 Jest 통합 테스트 17개를 실행했습니다. 초안은 16개 통과·1개 실패였고, 감사 로그의 시각을 수정한 뒤 17개가 통과했습니다. 실패 시각, 해당 커밋과 재현 방법은 [AI 코드 검증 기록](docs/ai-verification.md)에 있습니다.
+
+**감사 로그 검색** · 승인자와 감사자는 누가, 언제, 어떤 결정을 내렸는지 검색할 수 있습니다. 합성 로그 360,003건에서 특정 담당자의 일주일치 반려 기록을 조회한 API p95는 인덱스 적용 전 67.211ms, 적용 후 3.578ms였습니다. 같은 로컬 실험에서 필터 없는 최신 목록의 p95는 2.849ms에서 3.585ms로 늘었습니다. [측정 조건과 실행 계획](docs/audit-search-performance.md)
+
+2026.12.08 로컬에서 전체 Jest 테스트 **23/23**이 통과했습니다. 기존 17개에 검색 테스트 5개와 기존 데이터베이스의 업그레이드 테스트 1개를 추가했습니다.
 
 ## 실행
 
@@ -27,7 +31,7 @@ docker compose up --build
 
 1. **요청자**로 로그인해 **요청 등록**에서 ‘테스트 통계 조회 권한’을 등록합니다. 같은 화면에서 요청 번호와 대기 상태를 확인합니다.
 2. 로그아웃한 뒤 **승인자 A**로 들어가 같은 요청을 선택합니다. 사유를 입력하고 **승인**을 누르면 처리자·결정 시각·사유가 표시됩니다. 반려는 사유가 필요합니다.
-3. **감사자**로 바꿔 **감사 로그**를 엽니다. 같은 요청 번호에 등록과 승인이 각각 한 번 기록되었는지 확인합니다.
+3. **감사자**로 바꿔 **감사 로그**를 엽니다. 같은 요청 번호에 등록과 승인이 각각 한 번 기록되었는지 확인합니다. 담당자를 **데모 승인자 A**, 기간을 **오늘(한국 시간)**, 승인 결과를 **승인**으로 선택해 검색하면 방금 내린 승인만 좁혀 볼 수 있습니다.
 4. 자기 승인 차단도 확인하려면 승인자 A로 새 요청을 등록합니다. A의 상세 화면에는 다른 승인자가 처리해야 한다는 안내가 나타납니다. 승인자 B로 바꾸면 처리할 수 있습니다.
 
 | 역할 / 데모 ID | 등록 | 요청 목록·상세 | 승인·반려 | 감사 로그 |
@@ -83,7 +87,10 @@ JSON 요청과 세션 쿠키를 사용합니다. ID는 10진 문자열이며, �
 | `GET /api/requests` | `status`, `cursor`, `limit` 선택 |
 | `GET /api/requests/:id` | 상세 조회, 요청자에게 다른 소유자의 요청은 404 |
 | `POST /api/requests/:id/decision` | `{ decision: "APPROVED" 또는 "REJECTED", reason }` |
-| `GET /api/audit` | `cursor`, `limit` 선택. 목록 기본 20건, 최대 100건 |
+| `GET /api/audit` | `actorId`, `from`, `to`, `result`, `cursor`, `limit` 선택. 기본 20건, 최대 100건 |
+| `GET /api/audit/actors` | 승인자·감사자 전용 담당자 선택 목록. 요청을 등록하거나 처리할 수 있는 계정의 ID·표시 이름 |
+
+감사 로그의 담당자는 해당 이벤트를 실행한 사람입니다. `result=APPROVED` 또는 `REJECTED`를 지정하면 해당 결정만 조회합니다. 결과를 생략하면 등록 이벤트도 조회합니다. 시작일과 종료일은 각각 생략할 수 있으며, `YYYY-MM-DD` 한국 시간(UTC+09:00) 기준으로 양쪽 날짜를 모두 포함합니다. 예를 들어 `GET /api/audit?result=REJECTED&from=2026-12-01&to=2026-12-08`은 12월 1일부터 8일까지의 반려 기록을 조회합니다. 다음 페이지를 호출할 때는 같은 검색 조건에 응답의 `nextCursor`를 추가합니다.
 
 ## 검증 및 코드 위치
 
@@ -98,8 +105,11 @@ npm run test:local
 | --- | --- |
 | 권한과 세션 | [auth.ts](api/src/auth.ts) |
 | 결정 조건, 감사 기록, 페이지 조회 | [requests.ts](api/src/requests.ts) |
+| 감사 로그 검색 쿼리·한국 날짜 경계·담당자 목록 | [audit.ts](api/src/audit.ts) |
 | 스키마·제약조건·트랜잭션·데모 데이터 | [database.ts](api/src/database.ts) |
 | 경합·롤백·인가를 검증하는 HTTP 통합 테스트 | [workflow.test.js](test/workflow.test.js) |
+| 감사 검색 권한·날짜 경계·필터 조합·페이지네이션 | [audit-search.test.js](test/audit-search.test.js) |
+| 이전 버전의 요청·결정·감사 이력 보존과 재시작 | [audit-migration.test.js](test/audit-migration.test.js) |
 | localhost 실행기 · CI에서 PostgreSQL 서비스와 검증 | [local.mjs](scripts/local.mjs) · [verify.yml](.github/workflows/verify.yml) |
 
 GitHub Actions는 Ubuntu에서 앱을 빌드하고 PostgreSQL 17을 상대로 같은 통합 테스트를 실행합니다. 이어서 Docker Compose로 데모를 기동하고 브라우저 진입 페이지와 DB 상태 API를 확인합니다. 커밋별 성공 여부와 로그는 [공개 CI 실행 기록](https://github.com/Fiso-Maker/OpsDesk/actions/workflows/verify.yml)에서 볼 수 있습니다.

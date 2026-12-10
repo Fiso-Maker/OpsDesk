@@ -14,6 +14,7 @@
     "test": "jest --runInBand",
     "demo": "npm run build && node scripts/local.mjs demo",
     "test:local": "npm run build:api && node scripts/local.mjs test",
+    "bench:audit": "npm run build:api && node scripts/local.mjs benchmark",
     "demo:stop": "node scripts/local.mjs stop"
   },
   "dependencies": {

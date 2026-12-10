@@ -81,18 +81,3 @@ export class RequestsController {
     });
   }
 }
-
-@Controller('audit') @Roles('APPROVER', 'AUDITOR')
-export class AuditController {
-  constructor(private readonly db: Database) {}
-
-  @Get()
-  async list(@Query('cursor') cursor?: string, @Query('limit') limit?: string) {
-    const { before, size } = pageOptions(cursor, limit);
-    const result = await this.db.pool.query(`
-      SELECT a.id,a.request_id AS "requestId",a.action,u.display_name AS "actorName",a.created_at AS "createdAt"
-        FROM audit_logs a JOIN app_users u ON u.id=a.actor_id
-       WHERE ($1::bigint IS NULL OR a.id < $1) ORDER BY a.id DESC LIMIT $2`, [before, size + 1]);
-    return page(result.rows, size);
-  }
-}

@@ -15,25 +15,27 @@ export function Feedback({ children, error = false }: { children: React.ReactNod
   return <div className={"feedback" + (error ? " error" : "")} role={error ? "alert" : "status"}>{children}</div>;
 }
 
-export function usePage<T>(path: string, cursor: string | null, revision: number, filter = "") {
-  const [result, setResult] = useState<Page<T> | null>(null);
-  const [error, setError] = useState("");
+export function usePage<T>(path: string, cursor: string | null, revision: number, filters: Record<string, string> = {}) {
   const query = new URLSearchParams({ limit: "8" });
   if (cursor !== null) query.set("cursor", cursor);
-  if (filter) query.set("status", filter);
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) query.set(key, value);
+  }
   const address = path + "?" + query.toString();
+  const [response, setResponse] = useState<{
+    address: string; revision: number; result: Page<T> | null; error: string;
+  } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    setResult(null);
-    setError("");
     api<Page<T>>(address, undefined, controller.signal).then(data => {
-      if (!controller.signal.aborted) setResult(data);
+      if (!controller.signal.aborted) setResponse({ address, revision, result: data, error: "" });
     }).catch(err => {
-      if (!controller.signal.aborted) setError(errorText(err));
+      if (!controller.signal.aborted) setResponse({ address, revision, result: null, error: errorText(err) });
     });
     return () => controller.abort();
   }, [address, revision]);
-  return { result, error };
+  if (response?.address === address && response.revision === revision) return response;
+  return { result: null, error: "" };
 }
 
 export function Pagination({ index, hasNext, previous, next }: {

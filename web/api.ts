@@ -36,7 +36,7 @@ export async function api<T>(path: string, body?: object, signal?: AbortSignal):
     if (signal?.aborted) throw error;
     throw new ApiError(0, "서버에 연결할 수 없습니다. 연결을 확인한 뒤 다시 시도하세요.");
   }
-  if (response.status === 401 && !["/auth/login", "/auth/me"].includes(path)) {
+  if (response.status === 401 && !signal?.aborted && !["/auth/login", "/auth/me"].includes(path)) {
     window.dispatchEvent(new Event("opsdesk-session-ended"));
   }
   if (!response.ok) {
@@ -56,7 +56,11 @@ export async function api<T>(path: string, body?: object, signal?: AbortSignal):
 export const errorText = (error: unknown) => error instanceof Error ? error.message : "작업을 완료하지 못했습니다.";
 export const roleName: Record<Role, string> = { REQUESTER: "요청자", APPROVER: "승인자", AUDITOR: "감사자" };
 export const statusName: Record<Status, string> = { PENDING: "대기", APPROVED: "승인", REJECTED: "반려" };
-const formatter = new Intl.DateTimeFormat("ko-KR", {
+const dateOptions: Intl.DateTimeFormatOptions = {
   year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
-});
+};
+const formatter = new Intl.DateTimeFormat("ko-KR", dateOptions);
+// Audit search uses a fixed UTC+09 day, including dates during Korea's historical DST.
+const auditFormatter = new Intl.DateTimeFormat("ko-KR", { ...dateOptions, timeZone: "Etc/GMT-9" });
 export const timeText = (date: string) => formatter.format(new Date(date));
+export const auditTimeText = (date: string) => auditFormatter.format(new Date(date));

@@ -6,7 +6,8 @@ import type { NextFunction, Request, Response } from 'express';
 import { resolve } from 'node:path';
 import { AuthController, Public, SessionGuard } from './auth';
 import { Database } from './database';
-import { AuditController, RequestsController } from './requests';
+import { AuditController } from './audit';
+import { RequestsController } from './requests';
 
 @Controller()
 class HealthController {
